@@ -1,5 +1,5 @@
 # =====================================================================
-#  Weapon FOV Menu for Black Mesa  -  version 1.0.0
+#  Weapon FOV Menu for Black Mesa  -  version 1.0.1
 #
 #  Reads each weapon's script from YOUR installed game and mods, changes
 #  only its "fov_viewmodel" value, and packs the results into one file:
@@ -11,7 +11,7 @@ param([switch]$LoadOnly)   # -LoadOnly: define the functions, don't open the win
 
 $ErrorActionPreference = 'Stop'
 
-$Version      = '1.0.0'
+$Version      = '1.0.1'
 $ToolDir      = $PSScriptRoot
 $SettingsFile = Join-Path $ToolDir 'settings.json'
 $ModName      = '000_WeaponFOV'
@@ -26,7 +26,7 @@ $Latin1 = [System.Text.Encoding]::GetEncoding(28591)
 $Weapons = @(
     @{ Name = 'Crowbar';         Files = @('weapon_crowbar') }
     @{ Name = 'Glock';           Files = @('weapon_glock', 'weapon_assassin_glock') }
-    @{ Name = '.357 Magnum';     Files = @('weapon_357') }
+    @{ Name = '.357 Magnum';     Files = @('weapon_357'); Note = 'Iron sights shrink at high FOV' }
     @{ Name = 'MP5';             Files = @('weapon_mp5') }
     @{ Name = 'Shotgun';         Files = @('weapon_shotgun') }
     @{ Name = 'Crossbow';        Files = @('weapon_crossbow'); Note = 'Scope view shrinks at high FOV' }
@@ -234,7 +234,7 @@ function Get-WeaponSources([string]$bmsDir) {
     if (Test-Path -LiteralPath $custom) {
         $items = @(Get-ChildItem -LiteralPath $custom | Where-Object {
             ($_.PSIsContainer -or $_.Extension -eq '.vpk') -and
-            $_.BaseName -ne $ModName -and $_.BaseName -ne 'zzz_WeaponFOV'
+            $_.BaseName -ne $ModName
         })
         $names = [string[]]@($items | ForEach-Object { $_.Name })
         [Array]::Sort($names, [System.StringComparer]::OrdinalIgnoreCase)
@@ -343,7 +343,6 @@ function Save-Mod([string]$bmsDir, $choices) {
     } elseif (Test-Path -LiteralPath $vpk) {
         Remove-Item -LiteralPath $vpk -Force
     }
-    Remove-OldFiles $custom
 
     $settings = [ordered]@{}
     foreach ($k in $choices.Keys) { $settings[$k] = $choices[$k] }
@@ -352,21 +351,12 @@ function Save-Mod([string]$bmsDir, $choices) {
     return [pscustomobject]@{ Count = $files.Count; Skipped = $skipped }
 }
 
-# Leftovers from test versions of this tool
-function Remove-OldFiles([string]$custom) {
-    foreach ($n in $ModName, 'zzz_WeaponFOV.vpk', 'zzz_WeaponFOV.vpk.sound.cache') {
-        $p = Join-Path $custom $n
-        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
-    }
-}
-
 function Remove-Mod([string]$bmsDir) {
     $custom = Join-Path $bmsDir 'custom'
     foreach ($n in "$ModName.vpk", "$ModName.vpk.sound.cache") {
         $p = Join-Path $custom $n
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
     }
-    Remove-OldFiles $custom
 }
 
 function Test-GameRunning { return [bool](Get-Process -Name 'bms' -ErrorAction SilentlyContinue) }

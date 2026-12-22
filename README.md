@@ -4,7 +4,7 @@ Set your own viewmodel FOV for every weapon in Black Mesa, from 65 to 110, with 
 
 Black Mesa removed the `viewmodel_fov` console command, so the way to change how close a weapon sits to the camera is to edit that weapon's script file. This tool does it for you.
 
-**[Download Weapon FOV Menu 1.0.0 (.zip)](../../raw/main/download/WeaponFOV_Menu_1.0.0.zip)**
+**[Download Weapon FOV Menu 1.0.1 (.zip)](../../raw/main/download/WeaponFOV_Menu_1.0.1.zip)**
 
 ## Features
 
@@ -47,7 +47,7 @@ Black Mesa loads Steam Workshop subscriptions before anything in the `custom` fo
 - Doesn't change the game's own files or your other mods
 - Doesn't go online or ask for administrator rights
 
-It's a plain PowerShell script you can read: [`WeaponFOV.ps1`](WeaponFOV_Tool/WeaponFOV.ps1). The `.bat` starts it with `-ExecutionPolicy Bypass` because the script isn't signed, and Windows blocks unsigned scripts by default. Some antivirus tools are cautious about that.
+It's a plain PowerShell script you can read: [`WeaponFOV.ps1`](WeaponFOV_Tool/WeaponFOV.ps1). The `.bat` starts it with `-ExecutionPolicy Bypass` because the script isn't signed, and Windows blocks unsigned scripts by default. Some antivirus tools flag scripts like this, even when they're harmless. If yours blocks the download, please open an issue with the name of the detection instead of turning your antivirus off.
 
 ## Uninstall
 

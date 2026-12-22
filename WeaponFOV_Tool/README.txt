@@ -1,4 +1,4 @@
-Weapon FOV Menu for Black Mesa - version 1.0.0
+Weapon FOV Menu for Black Mesa - version 1.0.1
 ==============================================
 
 Install
@@ -36,7 +36,10 @@ after a Black Mesa update.
 
 Notes
 -----
-- Crossbow: the scope is drawn on the weapon model, so it looks smaller at high FOV.
+- Crossbow and .357 Magnum: above the vanilla FOV, the crossbow scope and the
+  Magnum's iron sights look smaller when zoomed in, which can make their zoom less
+  helpful. Untick them if you rely on it.
+- A small console window stays open behind the menu. It closes with the menu.
 - The Glock slider also covers the second Glock script the game ships.
 
 What it changes
@@ -47,3 +50,8 @@ It doesn't change the game's own files or your other mods, and doesn't go online
 Uninstall
 ---------
 Press "Remove mod" in the menu, then delete the WeaponFOV_Tool folder.
+
+Changes in 1.0.1
+----------------
+- The console window is no longer hidden.
+- Added the .357 Magnum zoom note.
