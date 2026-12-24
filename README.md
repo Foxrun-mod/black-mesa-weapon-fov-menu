@@ -61,6 +61,7 @@ Black Mesa loads Steam Workshop subscriptions before anything in the `custom` fo
 ## Notes
 
 - **Crossbow and .357 Magnum zoom:** above the vanilla FOV, the crossbow scope and the Magnum's iron sights look smaller when zoomed in, which can make their zoom less helpful. If the mouse feels too slow while zoomed in, raise Zoom Acceleration in the game's mouse options (the default is 1.4). Untick them, or only raise them a little, if you rely on it.
+- **Playing at a game FOV above 90?** The game then zooms in much further than intended when you aim the crossbow or .357 Magnum. A fix that adjusts to your FOV is coming in the next version of this menu, once it has passed its final checks.
 - Restart the game after saving. Black Mesa only reads mods at startup.
 - Press **Save & apply** again after you add, update or remove a weapon mod, or after a Black Mesa update.
 
