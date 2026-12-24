@@ -1,9 +1,8 @@
 # =====================================================================
-#  Weapon FOV Menu for Black Mesa  -  version 1.1.0
+#  Weapon FOV Menu for Black Mesa  -  version 1.0.1
 #
 #  Reads each weapon's script from YOUR installed game and mods, changes
-#  its "fov_viewmodel" value (and the zoom of the .357 and crossbow, if the
-#  zoom fix is ticked), and packs the results into one file:
+#  only its "fov_viewmodel" value, and packs the results into one file:
 #      Black Mesa\bms\custom\000_WeaponFOV.vpk
 #  Nothing else in the game folder is changed.
 #  Uninstall: press "Remove mod" (or delete that file).
@@ -12,20 +11,13 @@ param([switch]$LoadOnly)   # -LoadOnly: define the functions, don't open the win
 
 $ErrorActionPreference = 'Stop'
 
-$Version      = '1.1.0'
+$Version      = '1.0.1'
 $ToolDir      = $PSScriptRoot
 $SettingsFile = Join-Path $ToolDir 'settings.json'
 $ModName      = '000_WeaponFOV'
 $VpkInnerDir  = 'scripts/gameplay/weapons'
 $FovMin = 65
 $FovMax = 110
-
-# Zoom fix: the game's own numbers, and the game FOVs the fix accepts
-$DefaultWeaponFov = 75     # used when a script has no "fov_viewmodel"
-$DefaultGameFov   = 90
-$GameFovMin = 75
-$GameFovMax = 120
-$ZoomWeapons = @{ 'weapon_357' = 'Sights'; 'weapon_crossbow' = 'Scope' }
 
 # Reads/writes text byte for byte, whatever characters a mod author used
 $Latin1 = [System.Text.Encoding]::GetEncoding(28591)
@@ -320,54 +312,6 @@ function Set-FovInScript([byte[]]$bytes, [int]$fov) {
     return ,$Latin1.GetBytes($text)
 }
 
-# The player's own FOV setting. The game saves it in config.cfg; autoexec.cfg
-# runs afterwards, so a value there wins.
-function Get-GameFov([string]$bmsDir) {
-    $fov = [double]$DefaultGameFov
-    foreach ($name in 'config.cfg', 'autoexec.cfg') {
-        $cfg = Join-Path (Join-Path $bmsDir 'cfg') $name
-        if (-not (Test-Path -LiteralPath $cfg)) { continue }
-        try { $text = [System.IO.File]::ReadAllText($cfg) } catch { continue }
-        foreach ($m in [regex]::Matches($text, '(?im)^[ \t]*"?fov_desired"?[ \t]+"?([0-9]+(?:\.[0-9]+)?)')) {
-            $fov = [double]::Parse($m.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture)
-        }
-    }
-    return [int][Math]::Min($GameFovMax, [Math]::Max($GameFovMin, [Math]::Round($fov)))
-}
-
-# Zoomed-in FOV that keeps a weapon's original zoom feel at a game FOV above 90.
-# The game zooms to a fixed FOV, so the wider you play, the bigger the jump.
-#   Scope  (crossbow): same magnification as at the default game FOV.
-#   Sights (.357):     same size of the gun on screen when aiming. The game draws it
-#                      at  weapon FOV - (game FOV - zoom FOV).
-# Never zooms in further than the original.
-function Get-FixedZoom([string]$kind, [double]$zoom, [double]$weaponFov, [double]$gameFov) {
-    if ($gameFov -le $DefaultGameFov) { return $zoom }
-    if ($kind -eq 'Scope') {
-        $rad = [Math]::PI / 360
-        $new = [Math]::Atan([Math]::Tan($gameFov * $rad) * [Math]::Tan($zoom * $rad) / [Math]::Tan($DefaultGameFov * $rad)) / $rad
-    } else {
-        $new = $zoom + ($DefaultWeaponFov - $weaponFov) + ($gameFov - $DefaultGameFov)
-    }
-    return [Math]::Max($zoom, [Math]::Round($new))
-}
-
-# Returns the script with only its zoom changed. $null if it has no zoom value.
-function Set-ZoomInScript([byte[]]$bytes, [string]$kind, [int]$gameFov) {
-    $inv = [System.Globalization.CultureInfo]::InvariantCulture
-    $text = $Latin1.GetString($bytes)
-    $rx = [regex]'("fov_zoom_ironsight"\s+"float"\s+")([0-9]+(?:\.[0-9]+)?)(")'
-    $m = $rx.Match($text)
-    if (-not $m.Success) { return $null }
-    $zoom = [double]::Parse($m.Groups[2].Value, $inv)
-    $weaponFov = Get-FovFromScript $bytes
-    $weaponFov = if ($weaponFov) { [double]::Parse($weaponFov, $inv) } else { [double]$DefaultWeaponFov }
-    $new = Get-FixedZoom $kind $zoom $weaponFov $gameFov
-    if ($new -eq $zoom) { return ,$bytes }
-    $text = $rx.Replace($text, ('${1}' + $new.ToString($inv) + '${3}'), 1)
-    return ,$Latin1.GetBytes($text)
-}
-
 function Read-Settings {
     if (Test-Path -LiteralPath $SettingsFile) {
         try { return (Get-Content -LiteralPath $SettingsFile -Raw | ConvertFrom-Json) } catch { }
@@ -375,34 +319,23 @@ function Read-Settings {
     return $null
 }
 
-# $choices: ordered "Weapon name" -> FOV, ticked weapons only.
-# $zoomFov: the player's game FOV if the zoom fix is on, 0 if it is off.
-# Returns a result with Count (scripts written), Skipped (weapons whose script
-# wasn't understood) and ZoomSkipped (same, for the zoom fix).
-function Save-Mod([string]$bmsDir, $choices, [int]$zoomFov = 0) {
+# $choices: ordered "Weapon name" -> FOV, ticked weapons only. Returns a result
+# with Count (scripts written) and Skipped (weapons whose script wasn't understood).
+function Save-Mod([string]$bmsDir, $choices) {
     $custom = Join-Path $bmsDir 'custom'
     $vpk = Join-Path $custom "$ModName.vpk"
     $sources = Get-WeaponSources $bmsDir
     $files = [ordered]@{}
     $skipped = @()
-    $zoomSkipped = @()
     foreach ($w in $Weapons) {
-        $ticked = $choices.Contains($w.Name)
+        if (-not $choices.Contains($w.Name)) { continue }
         $ok = $false
         foreach ($f in $w.Files) {
             if (-not $sources.Scripts.ContainsKey($f)) { continue }
-            if ($ticked) {
-                $new = Set-FovInScript $sources.Scripts[$f] $choices[$w.Name]
-                if ($new) { $files[$f] = $new; $ok = $true }
-            }
-            # Also applies to an unticked weapon, which keeps its own FOV
-            if ($zoomFov -gt $DefaultGameFov -and $ZoomWeapons.ContainsKey($f)) {
-                [byte[]]$from = if ($files.Contains($f)) { $files[$f] } else { $sources.Scripts[$f] }
-                $new = Set-ZoomInScript $from $ZoomWeapons[$f] $zoomFov
-                if ($new) { $files[$f] = $new } else { $zoomSkipped += $w.Name }
-            }
+            $new = Set-FovInScript $sources.Scripts[$f] $choices[$w.Name]
+            if ($new) { $files[$f] = $new; $ok = $true }
         }
-        if ($ticked -and -not $ok) { $skipped += $w.Name }
+        if (-not $ok) { $skipped += $w.Name }
     }
     if ($files.Count) {
         if (-not (Test-Path -LiteralPath $custom)) { [void](New-Item -ItemType Directory -Path $custom) }
@@ -413,10 +346,9 @@ function Save-Mod([string]$bmsDir, $choices, [int]$zoomFov = 0) {
 
     $settings = [ordered]@{}
     foreach ($k in $choices.Keys) { $settings[$k] = $choices[$k] }
-    $settings['_ZoomFix'] = ($zoomFov -gt 0)
     if ($bmsDir -ne (Split-Path $ToolDir -Parent)) { $settings['_BlackMesaFolder'] = $bmsDir }
     ($settings | ConvertTo-Json) | Set-Content -LiteralPath $SettingsFile -Encoding UTF8
-    return [pscustomobject]@{ Count = $files.Count; Skipped = $skipped; ZoomSkipped = $zoomSkipped }
+    return [pscustomobject]@{ Count = $files.Count; Skipped = $skipped }
 }
 
 function Remove-Mod([string]$bmsDir) {
@@ -558,26 +490,8 @@ foreach ($w in $Weapons) {
         $v = [int]$saved.($w.Name)
         if ($v -ge $FovMin -and $v -le $FovMax) { $bar.Value = $v; $chk.Checked = $true }
     }
-    $y += 39
+    $y += 42
 }
-
-# Zoom fix row
-$y += 4
-$zoomChk = New-Object System.Windows.Forms.CheckBox
-$zoomChk.Text = 'Keep the original .357 and crossbow zoom feel. My game FOV:'
-$zoomChk.Location = New-Object System.Drawing.Point(12, $y)
-$zoomChk.Size = New-Object System.Drawing.Size(438, 22)
-$zoomChk.Checked = -not ($saved -and $saved.'_ZoomFix' -eq $false)
-$zoomNum = New-Object System.Windows.Forms.NumericUpDown
-$zoomNum.Minimum = $GameFovMin; $zoomNum.Maximum = $GameFovMax; $zoomNum.Value = Get-GameFov $BmsDir
-$zoomNum.Location = New-Object System.Drawing.Point(458, ($y - 1))
-$zoomNum.Size = New-Object System.Drawing.Size(60, 24)
-$zoomNum.Enabled = $zoomChk.Checked
-$zoomChk.Add_CheckedChanged({ $zoomNum.Enabled = $zoomChk.Checked })
-$form.Controls.Add($zoomChk); $form.Controls.Add($zoomNum)
-$zoomInfo = New-Label "Read from your game settings`nOnly needed above 90" 526 ($y - 6) 202 34
-$zoomInfo.ForeColor = [System.Drawing.Color]::DimGray
-$y += 32
 
 $y += 6
 $save   = New-Button 'Save && apply' 12 $y 130 30
@@ -603,23 +517,16 @@ function Set-ErrorStatus($err) {
 $allBtn.Add_Click({
     foreach ($r in $rows) { $r.Check.Checked = $true; $r.Bar.Value = [int]$allNum.Value }
 })
-$reset.Add_Click({ foreach ($r in $rows) { $r.Check.Checked = $false }; $zoomChk.Checked = $false })
+$reset.Add_Click({ foreach ($r in $rows) { $r.Check.Checked = $false } })
 
 $save.Add_Click({
     if (Test-GameRunning) { Set-Status 'Close Black Mesa first, then press Save again.' $false; return }
     try {
         $choices = [ordered]@{}
         foreach ($r in $rows) { if ($r.Check.Checked) { $choices[$r.Weapon.Name] = [int]$r.Bar.Value } }
-        $zoomFov = if ($zoomChk.Checked) { [int]$zoomNum.Value } else { 0 }
-        $res = Save-Mod $BmsDir $choices $zoomFov
-        if ($res.Skipped.Count -or $res.ZoomSkipped.Count) {
-            $msg = @()
-            if ($res.Skipped.Count) { $msg += "couldn't set the FOV for: $($res.Skipped -join ', ')" }
-            if ($res.ZoomSkipped.Count) { $msg += "couldn't change the zoom of: $($res.ZoomSkipped -join ', ')" }
-            Set-Status "Saved, but $($msg -join '; ')." $false
-        } elseif ($res.Count -and $zoomFov -gt $DefaultGameFov) {
-            $what = if ($choices.Count) { "$($choices.Count) weapon(s) and the zoom fix" } else { 'only the zoom fix' }
-            Set-Status "Saved $what for game FOV $zoomFov. If you change your game FOV later, save again here." $true
+        $res = Save-Mod $BmsDir $choices
+        if ($res.Skipped.Count) {
+            Set-Status "Saved, but couldn't set the FOV for: $($res.Skipped -join ', ')." $false
         } elseif ($res.Count) {
             Set-Status "Saved $($choices.Count) weapon(s). Start Black Mesa to see the change." $true
         } else {

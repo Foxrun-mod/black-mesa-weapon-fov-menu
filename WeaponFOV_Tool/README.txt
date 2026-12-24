@@ -1,4 +1,4 @@
-Weapon FOV Menu for Black Mesa - version 1.1.0
+Weapon FOV Menu for Black Mesa - version 1.0.1
 ==============================================
 
 Install
@@ -34,21 +34,11 @@ start the game. It rebuilds the cache.
 Press "Save & apply" again whenever you add, update or remove a weapon mod, or
 after a Black Mesa update.
 
-Zoom fix for the crossbow and .357 Magnum
------------------------------------------
-Black Mesa zooms to a fixed view, so if you raised your game FOV above 90, aiming
-zooms in much further than intended. The zoom fix, on by default, brings back the
-original zoom feel for your game FOV. The menu reads that FOV from your game
-settings, and you can correct the number if it's wrong. At 90 or below it changes
-nothing. If you change your game FOV later, press "Save & apply" again.
-
-Is the mouse too slow while zoomed in? That is a game setting, not this mod: raise
-"Zoom Acceleration" in the mouse options (the default is 1.4).
-
 Notes
 -----
-- A high weapon FOV can make the Magnum's iron sights and the crossbow scope look
-  smaller when zoomed in. Lower their sliders if you don't like it.
+- Crossbow and .357 Magnum: above the vanilla FOV, the crossbow scope and the
+  Magnum's iron sights look smaller when zoomed in, which can make their zoom less
+  helpful. Untick them if you rely on it.
 - A small console window stays open behind the menu. It closes with the menu.
 - The Glock slider also covers the second Glock script the game ships.
 
@@ -60,10 +50,6 @@ It doesn't change the game's own files or your other mods, and doesn't go online
 Uninstall
 ---------
 Press "Remove mod" in the menu, then delete the WeaponFOV_Tool folder.
-
-Changes in 1.1.0
-----------------
-- Added the zoom fix for the crossbow and .357 Magnum.
 
 Changes in 1.0.1
 ----------------
